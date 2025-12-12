@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario PC Master (Guardado)</title>
+    <style>
+        /* Estilos CSS - Diseño Moderno Oscuro */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1d;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 { text-align: center; color: #4ecca3; }
+
+        /* Panel de Control */
+        .control-panel {
+            background-color: #2d2d34;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input, select {
+            padding: 10px;
+            background-color: #3e3e46;
+            border: 1px solid #4ecca3;
+            color: white;
+            border-radius: 4px;
+        }
+
+        button {
+            padding: 10px;
+            background-color: #4ecca3;
+            color: #1a1a1d;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #3db892; }
+
+        /* Tabla de Stock */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #2d2d34;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #3e3e46;
+        }
+
+        th { background-color: #3e3e46; color: #4ecca3; }
+        
+        .low-stock { color: #ff6b6b; font-weight: bold; }
+        
+        .delete-btn {
+            background-color: #ff6b6b;
+            color: white;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📦 Gestión de Componentes PC</h1>
+
+    <div class="control-panel">
+        <input type="text" id="nombre" placeholder="Ej: RTX 4070 Ti">
+        <select id="categoria">
+            <option value="GPU">Tarjeta Gráfica</option>
+            <option value="CPU">Procesador</option>
+            <option value="RAM">Memoria RAM</option>
+            <option value="MOBO">Placa Base</option>
+            <option value="PSU">Fuente de Poder</option>
+            <option value="CASE">Gabinete</option>
+            <option value="SSD">Almacenamiento</option>
+        </select>
+        <input type="number" id="cantidad" placeholder="Cantidad" min="0">
+        <input type="number" id="precio" placeholder="Precio (€)" min="0">
+        <button onclick="agregarProducto()">Añadir al Stock</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Componente</th>
+                <th>Categoría</th>
+                <th>Stock</th>
+                <th>Precio Unit.</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+        <tbody id="lista-productos">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    let inventario = [];
+
+    // 1. CARGAR DATOS AL INICIAR
+    // Esto se ejecuta automáticamente cuando abres la página
+    document.addEventListener('DOMContentLoaded', () => {
+        const datosGuardados = localStorage.getItem('stockPC');
+        if (datosGuardados) {
+            inventario = JSON.parse(datosGuardados);
+            actualizarTabla();
+        }
+    });
+
+    function agregarProducto() {
+        const nombre = document.getElementById('nombre').value;
+        const categoria = document.getElementById('categoria').value;
+        const cantidad = parseInt(document.getElementById('cantidad').value);
+        const precio = parseFloat(document.getElementById('precio').value);
+
+        if(nombre && !isNaN(cantidad) && !isNaN(precio)) {
+            const producto = {
+                id: Date.now(),
+                nombre,
+                categoria,
+                cantidad,
+                precio
+            };
+
+            inventario.push(producto);
+            guardarDatos(); // Guardamos cada vez que añadimos
+            actualizarTabla();
+            limpiarFormulario();
+        } else {
+            alert("Por favor rellena todos los datos correctamente.");
+        }
+    }
+
+    function eliminarProducto(id) {
+        if(confirm('¿Estás seguro de eliminar este componente?')) {
+            inventario = inventario.filter(prod => prod.id !== id);
+            guardarDatos(); // Guardamos cada vez que borramos
+            actualizarTabla();
+        }
+    }
+
+    // 2. FUNCIÓN PARA GUARDAR EN EL NAVEGADOR
+    function guardarDatos() {
+        // Convertimos el array a texto (JSON) y lo guardamos
+        localStorage.setItem('stockPC', JSON.stringify(inventario));
+    }
+
+    function actualizarTabla() {
+        const cuerpoTabla = document.getElementById('lista-productos');
+        cuerpoTabla.innerHTML = '';
+
+        inventario.forEach(prod => {
+            const fila = document.createElement('tr');
+            
+            const claseStock = prod.cantidad < 5 ? 'low-stock' : '';
+            const avisoStock = prod.cantidad < 5 ? ' (Bajo)' : '';
+
+            fila.innerHTML = `
+                <td>${prod.nombre}</td>
+                <td>${prod.categoria}</td>
+                <td class="${claseStock}">${prod.cantidad}${avisoStock}</td>
+                <td>${prod.precio.toFixed(2)} €</td>
+                <td><button class="delete-btn" onclick="eliminarProducto(${prod.id})">Borrar</button></td>
+            `;
+            cuerpoTabla.appendChild(fila);
+        });
+    }
+
+    function limpiarFormulario() {
+        document.getElementById('nombre').value = '';
+        document.getElementById('cantidad').value = '';
+        document.getElementById('precio').value = '';
+    }
+</script>
+
+</body>
+</html>
